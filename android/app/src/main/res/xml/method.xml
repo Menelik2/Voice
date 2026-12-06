@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.menelik.amharic_voice_keyboard.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true"
+    android:supportsInlineSuggestions="true">
+
+    <subtype
+        android:label="@string/subtype_amharic"
+        android:subtypeId="1"
+        android:imeSubtypeLocale="am_ET"
+        android:imeSubtypeMode="keyboard"
+        android:isAsciiCapable="false" />
+
+    <subtype
+        android:label="@string/subtype_english"
+        android:subtypeId="2"
+        android:imeSubtypeLocale="en_US"
+        android:imeSubtypeMode="keyboard"
+        android:isAsciiCapable="true" />
+
+</input-method>
