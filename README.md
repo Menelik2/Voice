@@ -2,37 +2,44 @@
 
 Production-ready system keyboard that converts natural Amharic speech into accurate Ge'ez (ፊደል) text and inserts it into any app (Telegram, WhatsApp, SMS, Gmail, browsers, etc.).
 
-## Status
+## Features
 
-**Phase 1 + Phase 2 complete** (architecture + Flutter foundation + Android IME skeleton).
+- **System keyboard** (Android InputMethodService)
+- **Amharic fidel layout** with 7-order selector
+- **English QWERTY** + Symbols modes
+- **Voice typing** → Amharic (am-ET) via Google Cloud Speech-to-Text
+- **Ethiopic punctuation** (። ፣ ፤ …) per Unicode standards
+- Privacy-first: no keystroke logging, mic only on explicit user action
 
-## Architecture highlights
+## Architecture
 
-- Flutter companion app (onboarding, settings, privacy, dictionary)
-- Native Android `InputMethodService` (Kotlin)
-- Native iOS Keyboard Extension (planned)
-- Speech provider abstraction (Google Chirp 3 primary)
-- Secure Firebase Cloud Function proxy (API keys never in client)
-- Privacy-first: no keystroke logging, no silent recording
+```
+Flutter companion app (onboarding, settings)
+    ↕
+Android AmharicIME (InputMethodService)
+    → MediaRecorder (AAC 16 kHz)
+    → base64 → Firebase Cloud Function `transcribeSpeech`
+    → Google Cloud STT (am-ET)
+    → commitText() into any focused field
+```
 
-## Key files already created
+## Setup
 
-- `lib/services/speech/speech_provider.dart` – abstract engine interface
-- `lib/services/speech/google_chirp_provider.dart` – production provider
-- `lib/services/text_processing/amharic_text_processor.dart` – punctuation & cleanup
-- `android/.../keyboard/AmharicIME.kt` – system keyboard service
-- `docs/ARCHITECTURE.md` & `docs/SPEECH_RESEARCH.md`
+1. Clone the repo
+2. `flutter pub get`
+3. Add `android/app/google-services.json` from your Firebase project
+4. Enable Cloud Speech-to-Text API + deploy `functions/`
+5. Set `TRANSCRIBE_URL` in `AmharicIME.kt` to your function URL
+6. `flutter run`
 
-## Next phases
+### Enable the keyboard
 
-3. Complete Android keyboard UI + mic capture  
-4. Wire Google Chirp 3 via Cloud Function  
-5. Amharic text post-processing polish  
-6. iOS Keyboard Extension  
-7. Firebase App Check + security  
-8. UI polish & testing  
-9. Play Store release preparation
+Settings → System → Languages & input → On-screen keyboard → Manage keyboards → enable **Amharic Voice Keyboard**
 
 ## Package
 
 `com.menelik.amharic_voice_keyboard`
+
+## License
+
+Private – All rights reserved.
