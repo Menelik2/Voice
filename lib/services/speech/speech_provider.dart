@@ -1,8 +1,7 @@
 import 'dart:async';
 
 /// Abstract speech recognition provider.
-/// Allows swapping engines (Google Chirp, Addis Scribe, platform native, etc.)
-/// without rewriting the rest of the application.
+/// Swap engines (Google Chirp, Addis Scribe, etc.) without rewriting the app.
 abstract class SpeechProvider {
   String get id;
   String get displayName;
