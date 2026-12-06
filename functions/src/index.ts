@@ -8,10 +8,8 @@ const speechClient = new SpeechClient();
 
 /**
  * Secure proxy for Google Cloud Speech-to-Text (Amharic am-ET).
- * - Requires Firebase App Check (enable in console)
- * - Never exposes credentials to the client
- * - Accepts base64 audio
- * - Returns Amharic transcript with confidence
+ * Accepts base64 audio from the Android IME (AAC in M4A).
+ * Never exposes credentials to the client.
  */
 export const transcribeSpeech = functions
   .runWith({
@@ -19,15 +17,15 @@ export const transcribeSpeech = functions
     memory: "512MB",
   })
   .https.onCall(async (data, context) => {
-    // Uncomment when App Check is enabled:
+    // Production: require App Check
     // if (context.app === undefined) {
     //   throw new functions.https.HttpsError("failed-precondition", "App Check required");
     // }
 
-    const languageCode: string = data.languageCode || "am-ET";
-    const audioBase64: string | undefined = data.audioBase64;
+    const languageCode: string = data?.languageCode || "am-ET";
+    const audioBase64: string | undefined = data?.audioBase64;
     const enableAutomaticPunctuation: boolean =
-      data.enableAutomaticPunctuation !== false;
+      data?.enableAutomaticPunctuation !== false;
 
     if (!audioBase64 || typeof audioBase64 !== "string") {
       throw new functions.https.HttpsError(
@@ -36,7 +34,7 @@ export const transcribeSpeech = functions
       );
     }
 
-    if (audioBase64.length > 3_500_000) {
+    if (audioBase64.length > 4_000_000) {
       throw new functions.https.HttpsError(
         "invalid-argument",
         "Audio too long (max ~2 minutes)"
@@ -46,12 +44,14 @@ export const transcribeSpeech = functions
     const request: protos.google.cloud.speech.v1.IRecognizeRequest = {
       audio: { content: audioBase64 },
       config: {
-        encoding: "MP3",
+        encoding: "ENCODING_UNSPECIFIED" as any,
         sampleRateHertz: 16000,
         languageCode,
+        alternativeLanguageCodes: languageCode === "am-ET" ? ["en-US"] : [],
         model: "latest_long",
         enableAutomaticPunctuation,
         enableWordConfidence: true,
+        audioChannelCount: 1,
       },
     };
 
@@ -63,18 +63,28 @@ export const transcribeSpeech = functions
         return { transcript: "", confidence: 0, languageCode };
       }
 
-      const alternative = results[0].alternatives?.[0];
-      const transcript = alternative?.transcript || "";
-      const confidence = alternative?.confidence ?? 0;
+      let transcript = "";
+      let confidenceSum = 0;
+      let confidenceCount = 0;
+
+      for (const result of results) {
+        const alt = result.alternatives?.[0];
+        if (alt?.transcript) {
+          transcript += (transcript ? " " : "") + alt.transcript.trim();
+          if (typeof alt.confidence === "number") {
+            confidenceSum += alt.confidence;
+            confidenceCount++;
+          }
+        }
+      }
+
+      const confidence =
+        confidenceCount > 0 ? confidenceSum / confidenceCount : 0;
 
       return {
         transcript: transcript.trim(),
         confidence,
         languageCode,
-        words: alternative?.words?.map((w) => ({
-          word: w.word,
-          confidence: w.confidence,
-        })),
       };
     } catch (err: any) {
       console.error("Speech recognition failed", err);
